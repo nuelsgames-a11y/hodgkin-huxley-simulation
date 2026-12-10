@@ -9,15 +9,18 @@ A deterministic **ANSI C89** numerical solver and interactive **Streamlit** elec
 ```text
 hodgkin-huxley-simulation/
 ├── Engine/
-│   └── hh_sim.c            # Standalone C89 numerical core (Parts A, B, C)
+│   └── hh_sim.c                                  # Standalone C89 numerical core (Parts A, B, C)
 ├── Data/
-│   ├── part_a_gating.csv   # Steady-state gating & time constants [-100, 50] mV
-│   ├── part_b_roots.csv    # Bisection vs. Newton-Raphson V_rest convergence
-│   ├── part_c_euler.csv    # Explicit Euler time integration [0, 30] ms
-│   └── part_c_rk4.csv      # Classical RK4 time integration [0, 30] ms
+│   ├── part_a_gating.csv                         # Steady-state gating & time constants [-100, 50] mV
+│   ├── part_b_roots.csv                          # Bisection vs. Newton-Raphson V_rest convergence
+│   ├── part_c_euler.csv                          # Explicit Euler time integration [0, 30] ms
+│   └── part_c_rk4.csv                            # Classical RK4 time integration [0, 30] ms
 ├── Visualization/
-│   ├── app.py              # Interactive Wet-Lab dashboard & 2D axon playback
-│   └── requirements.txt    # Python dependencies (Streamlit, Plotly, NumPy, Pandas)
+│   ├── app.py                                    # Interactive Wet-Lab dashboard & 2D axon playback
+│   └── requirements.txt                          # Python dependencies (Streamlit, Plotly, NumPy, Pandas)
+├── Report/
+│   ├── laporan_simulasi_numerik_potensial_aksi.tex  # IEEE conference LaTeX source
+│   └── Neural_Simulation.pdf                     # Compiled academic report (PDF)
 ├── .gitignore
 └── README.md
 ```
@@ -70,4 +73,4 @@ streamlit run app.py
 
 ## Author
 
-* **Immanuel Simorangkir** (`163251063`) — Robotics and Artificial Intelligence Engineering, Universitas Airlangga
+* **Immanuel Simorangkir** (`163251063`) — Teknik Robotika dan Kecerdasan Buatan, Universitas Airlangga
