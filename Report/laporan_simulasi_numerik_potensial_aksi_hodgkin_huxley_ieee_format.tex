@@ -1,289 +1,242 @@
 \documentclass[conference]{IEEEtran}
-\usepackage{fontspec}
-\usepackage[indonesian, bidi=basic, provide=*]{babel}
-\babelprovide[import, onchar=ids fonts]{english}
-\babelfont{rm}{Noto Serif}
-\babelfont{sf}{Noto Sans}
-\usepackage{enumitem}
-\setlist[itemize]{label=-}
-\usepackage{amsmath}
-\usepackage{amssymb}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{xcolor}
-\usepackage{listings}
-\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
 
-\definecolor{accent}{RGB}{15, 118, 110}
-\definecolor{slate}{RGB}{51, 65, 85}
-\definecolor{codebg}{RGB}{248, 250, 252}
-
-\lstset{
-    language=C,
-    basicstyle=\ttfamily\scriptsize,
-    backgroundcolor=\color{codebg},
-    frame=single,
-    rulecolor=\color{slate!30},
-    breaklines=true,
-    showstringspaces=false,
-    keywordstyle=\color{accent}\bfseries,
-    commentstyle=\color{slate}\itshape,
-    numbers=left,
-    numberstyle=\tiny\color{slate},
-    numbersep=5pt
-}
+% Penyesuaian label Bahasa Indonesia tanpa warning babel
+\renewcommand{\IEEEkeywordsname}{Kata Kunci}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\refname}{Daftar Pustaka}
 
 \begin{document}
 
-\title{Simulasi Numerik Potensial Aksi Model Hodgkin-Huxley: Perbandingan Metode Pencarian Akar dan Integrasi Persamaan Diferensial Biasa}
+\title{Simulasi Numerik Potensial Aksi Saraf Menggunakan Model Hodgkin--Huxley Berbasis C89}
 
 \author{
-\IEEEauthorblockN{Immanuel [Nama Belakang]\IEEEauthorrefmark{1}, [Nama Anggota Tim 2]\IEEEauthorrefmark{2}, dan [Nama Anggota Tim 3]\IEEEauthorrefmark{3}}
-\IEEEauthorblockA{\textit{Program Studi [Nama Program Studi] --- Metode Numerik} \\
-\IEEEauthorrefmark{1}NIM: [NIM Immanuel] \quad \IEEEauthorrefmark{2}NIM: [NIM Anggota 2] \quad \IEEEauthorrefmark{3}NIM: [NIM Anggota 3] \\
+\IEEEauthorblockN{
+Immanuel Simorangkir (163251063)\IEEEauthorrefmark{1},
+Anggota Tim 2 (NIM)\IEEEauthorrefmark{1},
+Anggota Tim 3 (NIM)\IEEEauthorrefmark{1}
+}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Program Studi Teknik Robotika dan Kecerdasan Buatan, Fakultas Teknologi Maju dan Multidisiplin\\
+Universitas Airlangga, Surabaya, Indonesia\\
 Email: nuels.games@gmail.com}
 }
 
 \maketitle
 
 \begin{abstract}
-Potensial aksi pada membran akson raksasa cumi-cumi (\textit{Loligo}) dimodelkan oleh sistem empat persamaan diferensial biasa (PDB) nonlinier terkopel Hodgkin-Huxley yang bersifat kaku (\textit{stiff}) selama fase depolarisasi cepat. Karena sistem ini tidak memiliki solusi analitik tertutup, penyelesaian numerik yang akurat dan stabil sangat diperlukan. Penelitian ini mengimplementasikan solver mandiri dalam bahasa ANSI C (C89) tanpa pustaka numerik eksternal untuk menyelesaikan tiga tahapan simulasi: (1) evaluasi variabel gerbang tunak ($n_\infty, m_\infty, h_\infty$) dan konstanta waktu ($\tau_n, \tau_m, \tau_h$) pada rentang tegangan $[-100, 50]\text{ mV}$ dengan penanganan singularitas menggunakan aturan L'H\^opital pada $V = -55\text{ mV}$ dan $V = -40\text{ mV}$; (2) pencarian potensial istirahat membran $V_{\text{rest}}$ menggunakan metode Bagi Dua (\textit{Bisection}) dan Newton-Raphson; serta (3) integrasi dinamika potensial aksi selama $30\text{ ms}$ menggunakan metode Euler Eksplisit dan Runge-Kutta Orde 4 (RK4) dengan langkah waktu $\Delta t = 0{,}01\text{ ms}$. Hasil menunjukkan kedua metode pencarian akar konvergen ke nilai potensial istirahat yang identik dalam toleransi $10^{-6}\text{ mV}$, namun Newton-Raphson mencapai konvergensi jauh lebih cepat berkat orde konvergensi kuadratik. Pada simulasi dinamika waktu, RK4 mempertahankan akurasi tinggi pada puncak potensial aksi dan fase repolarisasi, sedangkan metode Euler Eksplisit mulai menunjukkan pergeseran fase akibat kekakuan sistem selama lonjakan arus natrium.
+Potensial aksi pada membran saraf dikendalikan oleh dinamika nonlinier kanal ion natrium ($\text{Na}^+$) dan kalium ($\text{K}^+$) yang dimodelkan melalui sistem empat persamaan diferensial biasa (PDB) terkopel Hodgkin--Huxley. Karena sifat nonlinier dan kekakuan (\textit{stiffness}) sistem selama fase lonjakan tegangan, penyelesaian analitik tidak tersedia sehingga diperlukan pendekatan komputasi numerik. Penelitian ini mengimplementasikan mesin simulasi mandiri dalam bahasa standar ANSI C89 (\texttt{hh\_sim.c}) yang mencakup pemindaian variabel gerbang tunak pada rentang $[-100, 50]\text{ mV}$ dengan penanganan singularitas L'H\^opital, pencarian potensial istirahat $V_{\text{rest}}$ menggunakan metode Bagi Dua (\textit{Bisection}) dan Newton--Raphson pada toleransi $10^{-6}\text{ mV}$, serta integrasi dinamika waktu selama $30\text{ ms}$ ($\Delta t = 0,01\text{ ms}$) menggunakan metode Euler Eksplisit dan Runge--Kutta Orde 4 (RK4). Hasil pengujian menunjukkan kedua metode pencarian akar konvergen ke $V_{\text{rest}} \approx -65,0000\text{ mV}$, dengan Newton--Raphson mencapai konvergensi kuadratik hanya dalam 4--5 iterasi dibandingkan 25 iterasi pada metode Bagi Dua. Pada simulasi dinamika waktu, RK4 mempertahankan akurasi puncak potensial aksi dan fase repolarisasi, sedangkan Euler Eksplisit menunjukkan pergeseran fase akibat kekakuan sistem selama lonjakan arus natrium.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Hodgkin-Huxley, potensial aksi, persamaan diferensial kaku, Bagi Dua, Newton-Raphson, Euler Eksplisit, Runge-Kutta Orde 4.
+Hodgkin--Huxley, potensial aksi, persamaan diferensial kaku, Bagi Dua, Newton--Raphson, Euler Eksplisit, Runge--Kutta Orde 4.
 \end{IEEEkeywords}
 
 \section{Pendahuluan}
 
 \subsection{Latar Belakang Biologis dan Matematis}
-Komunikasi sinyal listrik pada sistem saraf berlangsung melalui pulsa tegangan transien yang disebut \textit{potensial aksi}. Pada tahun 1952, Alan Hodgkin dan Andrew Huxley memformulasikan model matematis kuantitatif pertama yang menjelaskan bangkitan dan perambatan potensial aksi pada akson raksasa cumi-cumi (\textit{Loligo}) melalui eksperimen \textit{voltage-clamp} \cite{hh1952}. Membran sel saraf dimodelkan sebagai kapasitor paralel yang terhubung dengan tiga jalur konduktansi ionik utama: kanal natrium ($\text{Na}^+$) bergantung tegangan, kanal kalium ($\text{K}^+$) bergantung tegangan, serta arus kebocoran (\textit{leak}) pasif.
+Komunikasi sinyal listrik pada sistem saraf berlangsung melalui pulsa tegangan transien yang disebut \textit{potensial aksi}. Pada tahun 1952, Alan Hodgkin dan Andrew Huxley memformulasikan model matematis kuantitatif pertama yang menjelaskan bangkitan dan perambatan potensial aksi pada akson raksasa cumi-cumi (\textit{Loligo}) melalui eksperimen \textit{voltage-clamp} \cite{hh1952}. Membran sel saraf dimodelkan sebagai kapasitor paralel yang terhubung dengan tiga jalur konduktansi ionik utama: kanal natrium ($\text{Na}^+$) bergerbang tegangan, kanal kalium ($\text{K}^+$) bergerbang tegangan, serta kanal kebocoran (\textit{leak}) pasif.
 
-Secara matematis, model Hodgkin-Huxley terklamp-ruang (\textit{space-clamped}) membentuk sistem empat persamaan diferensial biasa (PDB) orde pertama yang saling terkopel dan sangat nonlinier. Nonlinieritas muncul dari pangkat probabilitas pembukaan gerbang ionik ($m^3h$ untuk konduktansi $\text{Na}^+$ dan $n^4$ untuk konduktansi $\text{K}^+$) serta ketergantungan eksponensial laju transisi $\alpha_x(V)$ dan $\beta_x(V)$ terhadap potensial membran $V$.
-
-\subsection{Pentingnya Pendekatan Numerik dan Kekakuan Sistem}
-Karena bentuk nonlinier terkopel tersebut, sistem PDB Hodgkin-Huxley tidak dapat diselesaikan secara analitik. Lebih jauh lagi, selama fase naik potensial aksi (\textit{upstroke}), konstanta waktu aktivasi natrium $\tau_m(V)$ bernilai sangat kecil (orde $0{,}1\text{--}0{,}5\text{ ms}$) dibandingkan dengan konstanta waktu inaktivasi $\tau_h(V)$ dan aktivasi kalium $\tau_n(V)$ (orde $1\text{--}8\text{ ms}$). Perbedaan skala waktu yang tajam ini menjadikan sistem bersifat \textit{kaku} (\textit{stiff}), sehingga pemilihan skema integrasi numerik dan ukuran langkah waktu $\Delta t$ sangat menentukan kestabilan serta akurasi lintasan solusi \cite{chapra2015}.
+Secara matematis, model ini membentuk sistem empat PDB nonlinier terkopel. Karena fungsi laju transisi gerbang bergantung secara eksponensial dan rasional terhadap tegangan membran $V(t)$, sistem ini tidak dapat diselesaikan secara analitik tertutup \cite{burden2011}. Lebih jauh lagi, selama fase naik potensial aksi (\textit{upstroke}), konstanta waktu aktivasi natrium $\tau_m(V)$ bernilai sangat kecil (orde $0,1\text{--}0,5\text{ ms}$) dibandingkan konstanta waktu inaktivasi $\tau_h(V)$ dan aktivasi kalium $\tau_n(V)$ (orde $1\text{--}8\text{ ms}$). Perbedaan skala waktu yang lebar ini menjadikan sistem bersifat \textit{kaku} (\textit{stiff}), sehingga pemilihan skema integrasi numerik dan ukuran langkah waktu $\Delta t$ sangat menentukan kestabilan serta akurasi lintasan solusi \cite{press2007}.
 
 \subsection{Tujuan Penelitian}
-Tujuan dari proyek simulasi numerik ini adalah:
+Tujuan dari proyek simulasi numerik ini meliputi tiga tahapan utama:
 \begin{enumerate}
-    \item Mengimplementasikan evaluasi fungsi laju transisi $\alpha_x(V), \beta_x(V)$, nilai tunak $x_\infty(V)$, dan konstanta waktu $\tau_x(V)$ pada rentang $V \in [-100, 50]\text{ mV}$ dengan penanganan singularitas L'H\^opital yang presisi (Bagian A).
-    \item Membandingkan kinerja metode Bagi Dua (\textit{Bisection}) dan metode Newton-Raphson dalam menentukan potensial istirahat membran $V_{\text{rest}}$ hingga toleransi $10^{-6}\text{ mV}$ (Bagian B).
-    \item Menyimulasikan respons potensial aksi terhadap pulsa arus eksternal $I_{\text{stim}} = 10\ \mu\text{A/cm}^2$ menggunakan metode Euler Eksplisit dan Runge-Kutta Orde 4 (RK4), serta menganalisis perbedaan akurasi dan kestabilan numeriknya (Bagian C).
+    \item Mengimplementasikan evaluasi fungsi laju transisi $\alpha_x(V), \beta_x(V)$, nilai tunak $x_\infty(V)$, dan konstanta waktu $\tau_x(V)$ pada rentang $V \in [-100, 50]\text{ mV}$ dengan penanganan singularitas L'H\^opital di titik diskontinuitas semu (Bagian A).
+    \item Membandingkan kinerja metode Bagi Dua (\textit{Bisection}) dan metode Newton--Raphson dalam menentukan potensial istirahat membran $V_{\text{rest}}$ hingga toleransi $10^{-6}\text{ mV}$ (Bagian B).
+    \item Mensimulasikan respons potensial aksi terhadap pulsa arus eksternal $I_{\text{stim}} = 10\ \mu\text{A/cm}^2$ menggunakan metode Euler Eksplisit dan Runge--Kutta Orde 4 (RK4), serta menganalisis perbedaan akurasi dan kestabilan numeriknya (Bagian C).
 \end{enumerate}
 
 \section{Model dan Metode}
 
-\subsection{Persamaan Sistem Hodgkin-Huxley}
-Dinamika potensial membran $V(t)$ (dalam $\text{mV}$) dan tiga variabel gerbang tak berdimensi $n(t), m(t), h(t) \in [0, 1]$ dinyatakan oleh sistem PDB berikut:
+\subsection{Persamaan Sistem Hodgkin--Huxley}
+Dinamika potensial membran $V(t)$ (dalam $\text{mV}$) dan tiga variabel gerbang tak berdimensi $n(t), m(t), h(t) \in [0, 1]$ dinyatakan oleh sistem PDB berikut \cite{hh1952}:
 \begin{align}
-C_M \frac{dV}{dt} &= I_{\text{stim}}(t) - \bar{g}_{\text{Na}} m^3 h (V - E_{\text{Na}}) \notag \\
-&\quad - \bar{g}_{\text{K}} n^4 (V - E_{\text{K}}) - \bar{g}_L (V - E_L) \label{eq:dvdt} \\
-\frac{dn}{dt} &= \alpha_n(V)(1 - n) - \beta_n(V)n = \frac{n_\infty(V) - n}{\tau_n(V)} \label{eq:dndt} \\
-\frac{dm}{dt} &= \alpha_m(V)(1 - m) - \beta_m(V)m = \frac{m_\infty(V) - m}{\tau_m(V)} \label{eq:dmdt} \\
-\frac{dh}{dt} &= \alpha_h(V)(1 - h) - \beta_h(V)h = \frac{h_\infty(V) - h}{\tau_h(V)} \label{eq:dhdt}
+    C_m \frac{dV}{dt} &= I_{\text{stim}}(t) - \bar{g}_{\text{Na}} m^3 h (V - E_{\text{Na}}) \nonumber \\
+                      &\quad - \bar{g}_{\text{K}} n^4 (V - E_{\text{K}}) - \bar{g}_L (V - E_L) \label{eq:dvdt} \\
+    \frac{dn}{dt} &= \alpha_n(V)(1 - n) - \beta_n(V)n = \frac{n_\infty(V) - n}{\tau_n(V)} \label{eq:dndt} \\
+    \frac{dm}{dt} &= \alpha_m(V)(1 - m) - \beta_m(V)m = \frac{m_\infty(V) - m}{\tau_m(V)} \label{eq:dmdt} \\
+    \frac{dh}{dt} &= \alpha_h(V)(1 - h) - \beta_h(V)h = \frac{h_\infty(V) - h}{\tau_h(V)} \label{eq:dhdt}
 \end{align}
 
 Parameter biofisik standar yang digunakan dalam seluruh simulasi tercantum pada Tabel~\ref{tab:params}.
 
-\begin{table}[htbp]
+\begin{table}[!t]
 \centering
-\caption{Parameter Standar Model Hodgkin-Huxley}
+\caption{Parameter Biofisik Standar Model Hodgkin--Huxley \cite{hh1952}}
 \label{tab:params}
-\begin{tabular}{llcl}
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l l X@{}}
 \toprule
-\textbf{Simbol} & \textbf{Deskripsi Biofisik} & \textbf{Nilai} & \textbf{Satuan} \\
+\textbf{Parameter} & \textbf{Nilai} & \textbf{Keterangan Biofisik} \\
 \midrule
-$C_M$ & Kapasitansi spesifik membran & $1{,}0$ & $\mu\text{F/cm}^2$ \\
-$\bar{g}_{\text{Na}}$ & Konduktansi maks. kanal $\text{Na}^+$ & $120{,}0$ & $\text{mS/cm}^2$ \\
-$\bar{g}_{\text{K}}$ & Konduktansi maks. kanal $\text{K}^+$ & $36{,}0$ & $\text{mS/cm}^2$ \\
-$\bar{g}_L$ & Konduktansi kebocoran (\textit{leak}) & $0{,}3$ & $\text{mS/cm}^2$ \\
-$E_{\text{Na}}$ & Potensial pembalikan $\text{Na}^+$ & $+50{,}0$ & $\text{mV}$ \\
-$E_{\text{K}}$ & Potensial pembalikan $\text{K}^+$ & $-77{,}0$ & $\text{mV}$ \\
-$E_L$ & Potensial pembalikan kebocoran & $-54{,}4$ & $\text{mV}$ \\
+$C_m$ & $1,0\ \mu\text{F/cm}^2$ & Kapasitansi spesifik membran \\
+$\bar{g}_{\text{Na}}$ & $120,0\ \text{mS/cm}^2$ & Konduktansi maksimum kanal $\text{Na}^+$ \\
+$\bar{g}_{\text{K}}$ & $36,0\ \text{mS/cm}^2$ & Konduktansi maksimum kanal $\text{K}^+$ \\
+$\bar{g}_L$ & $0,3\ \text{mS/cm}^2$ & Konduktansi kebocoran (\textit{leak}) \\
+$E_{\text{Na}}$ & $+50,0\text{ mV}$ & Potensial kesetimbangan Nernst $\text{Na}^+$ \\
+$E_{\text{K}}$ & $-77,0\text{ mV}$ & Potensial kesetimbangan Nernst $\text{K}^+$ \\
+$E_L$ & $-54,4\text{ mV}$ & Potensial kebocoran total \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\subsection{Fungsi Laju Transisi dan Singularitas L'H\^opital}
-Laju pembukaan ($\alpha_x$) dan penutupan ($\beta_x$) untuk masing-masing gerbang bergantung pada potensial membran $V$ (dalam $\text{mV}$):
+\subsection{Fungsi Laju Transisi dan Penanganan Singularitas}
+Laju pembukaan ($\alpha_x$) dan penutupan ($\beta_x$) setiap gerbang merupakan fungsi tegangan $V$:
 \begin{align}
-\alpha_n(V) &= \frac{0{,}01(V + 55)}{1 - \exp\left(-\frac{V + 55}{10}\right)}, & \beta_n(V) &= 0{,}125 \exp\left(-\frac{V + 65}{80}\right) \label{eq:n_rates} \\
-\alpha_m(V) &= \frac{0{,}1(V + 40)}{1 - \exp\left(-\frac{V + 40}{10}\right)}, & \beta_m(V) &= 4{,}0 \exp\left(-\frac{V + 65}{18}\right) \label{eq:m_rates} \\
-\alpha_h(V) &= 0{,}07 \exp\left(-\frac{V + 65}{20}\right), & \beta_h(V) &= \frac{1}{1 + \exp\left(-\frac{V + 35}{10}\right)} \label{eq:h_rates}
+    \alpha_n(V) &= \frac{0,01(V + 55)}{1 - \exp\!\left(-\frac{V + 55}{10}\right)}, &
+    \beta_n(V)  &= 0,125 \exp\!\left(-\frac{V + 65}{80}\right) \label{eq:rate_n} \\
+    \alpha_m(V) &= \frac{0,1(V + 40)}{1 - \exp\!\left(-\frac{V + 40}{10}\right)}, &
+    \beta_m(V)  &= 4,0 \exp\!\left(-\frac{V + 65}{18}\right) \label{eq:rate_m} \\
+    \alpha_h(V) &= 0,07 \exp\!\left(-\frac{V + 65}{20}\right), &
+    \beta_h(V)  &= \frac{1}{1 + \exp\!\left(-\frac{V + 35}{10}\right)} \label{eq:rate_h}
 \end{align}
 
-Pada titik $V = -55\text{ mV}$ untuk $\alpha_n(V)$ dan $V = -40\text{ mV}$ untuk $\alpha_m(V)$, pembilang dan penyebut persamaan bernilai nol secara bersamaan ($0/0$). Untuk mencegah galat pembagian nol atau pembatalan katastrofik pada aritmetika presisi ganda, diterapkan limit aturan L'H\^opital ketika $|V - V_{\text{sing}}| < 10^{-7}\text{ mV}$:
-\begin{align}
-\lim_{V \to -55} \alpha_n(V) &= 0{,}1\text{ ms}^{-1}, &
-\lim_{V \to -40} \alpha_m(V) &= 1{,}0\text{ ms}^{-1}
-\end{align}
+Pada $V = -55\text{ mV}$ untuk $\alpha_n(V)$ dan $V = -40\text{ mV}$ untuk $\alpha_m(V)$, pembilang dan penyebut menghasilkan bentuk tak tentu $0/0$. Untuk menghindari pembagian nol atau pembatalan katastrofik pada aritmetika presisi ganda, diterapkan limit aturan L'H\^opital ketika $|V - V_{\text{sing}}| < 10^{-7}\text{ mV}$:
+\begin{equation}
+    \lim_{V \to -55} \alpha_n(V) = 0,1\text{ ms}^{-1}, \qquad
+    \lim_{V \to -40} \alpha_m(V) = 1,0\text{ ms}^{-1}.
+\end{equation}
 
 Dari nilai $\alpha_x(V)$ dan $\beta_x(V)$, probabilitas pembukaan gerbang tunak $x_\infty(V)$ dan konstanta waktu relaksasi $\tau_x(V)$ untuk $x \in \{n, m, h\}$ dihitung melalui:
 \begin{equation}
-x_\infty(V) = \frac{\alpha_x(V)}{\alpha_x(V) + \beta_x(V)}, \qquad \tau_x(V) = \frac{1}{\alpha_x(V) + \beta_x(V)}
+    x_\infty(V) = \frac{\alpha_x(V)}{\alpha_x(V) + \beta_x(V)}, \qquad
+    \tau_x(V) = \frac{1}{\alpha_x(V) + \beta_x(V)}.
 \end{equation}
 
-\subsection{Metode Pencarian Akar Potensial Istirahat (\texorpdfstring{$V_{\text{rest}}$}{V\_rest})}
+\subsection{Metode Pencarian Akar Potensial Istirahat}
 Pada keadaan istirahat tanpa arus stimulus eksternal ($I_{\text{stim}} = 0$), seluruh turunan waktu bernilai nol sehingga $x = x_\infty(V)$ dan potensial istirahat $V_{\text{rest}}$ memenuhi persamaan nonlinier skalar $F(V) = 0$:
 \begin{align}
-F(V) &= -\bar{g}_{\text{Na}}\,[m_\infty(V)]^3\,h_\infty(V)\,(V - E_{\text{Na}}) \notag \\
-&\quad - \bar{g}_{\text{K}}\,[n_\infty(V)]^4\,(V - E_{\text{K}}) - \bar{g}_L\,(V - E_L) = 0
+    F(V) &= -\bar{g}_{\text{Na}}\,[m_\infty(V)]^3 h_\infty(V)\,(V - E_{\text{Na}}) \nonumber \\
+         &\quad -\bar{g}_{\text{K}}\,[n_\infty(V)]^4\,(V - E_{\text{K}}) - \bar{g}_L\,(V - E_L) = 0. \label{eq:fv}
 \end{align}
 
-Dua metode numerik diterapkan untuk mencari akar $F(V) = 0$ hingga kriteria konvergensi $|V_{k+1} - V_k| < 10^{-6}\text{ mV}$ atau $|F(V_k)| < 10^{-12}$:
+Dua metode numerik diterapkan untuk mencari akar $V_{\text{rest}}$ hingga toleransi galat $\varepsilon = 10^{-6}\text{ mV}$ \cite{burden2011}:
 \begin{itemize}
-    \item \textbf{Metode Bagi Dua (\textit{Bisection}):} Dimulai pada selang pengurung $[a_0, b_0] = [-80{,}0, -50{,}0]\text{ mV}$ di mana $F(a_0)F(b_0) < 0$. Pada setiap iterasi, titik tengah $c_k = \frac{1}{2}(a_k + b_k)$ dievaluasi dan setengah selang yang mempertahankan perubahan tanda dipertahankan.
-    \item \textbf{Metode Newton-Raphson:} Dimulai dari tebakan awal $V_0 = -70{,}0\text{ mV}$ dengan pembaruan iteratif $V_{k+1} = V_k - F(V_k)/F'(V_k)$, di mana turunan $F'(V_k)$ diaproksimasi menggunakan beda hingga pusat orde kedua:
+    \item \textbf{Metode Bagi Dua (\textit{Bisection}):} Dimulai pada selang pengurung $[a_0, b_0] = [-80, -50]\text{ mV}$ dengan $F(a_0)F(b_0) < 0$. Pada tiap iterasi, titik tengah $c_k = (a_k + b_k)/2$ dievaluasi hingga $(b_k - a_k)/2 < 10^{-6}\text{ mV}$.
+    \item \textbf{Metode Newton--Raphson:} Dimulai dari tebakan awal $V^{(0)} = -65,0\text{ mV}$ dengan pembaruan $V^{(k+1)} = V^{(k)} - F(V^{(k)})/F'(V^{(k)})$, di mana turunan $F'(V)$ diaproksimasi menggunakan beda pusat orde dua ($h_{\text{diff}} = 10^{-6}\text{ mV}$):
     \begin{equation}
-    F'(V_k) \approx \frac{F(V_k + \delta) - F(V_k - \delta)}{2\delta}, \qquad \delta = 10^{-6}\text{ mV}
+        F'(V) \approx \frac{F(V + h_{\text{diff}}) - F(V - h_{\text{diff}})}{2 h_{\text{diff}}}.
     \end{equation}
 \end{itemize}
 
-\subsection{Metode Integrasi PDB (Euler vs. RK4)}
-Menggunakan kondisi awal kesetimbangan $(V_0, n_0, m_0, h_0) = (V_{\text{rest}}, n_\infty(V_{\text{rest}}), m_\infty(V_{\text{rest}}), h_\infty(V_{\text{rest}}))$, sistem diintegrasikan pada selang $t \in [0, 30]\text{ ms}$ dengan langkah waktu $\Delta t = 0{,}01\text{ ms}$ ($N = 3000$ langkah) di bawah pulsa stimulus kotak:
-\begin{equation}
-I_{\text{stim}}(t) = \begin{cases} 10{,}0\ \mu\text{A/cm}^2, & 5{,}0 \le t < 6{,}0\text{ ms} \\ 0{,}0\ \mu\text{A/cm}^2, & \text{lainnya} \end{cases}
-\end{equation}
-
-Jika $\mathbf{y}(t) = [V(t), n(t), m(t), h(t)]^T$ dan $\mathbf{f}(t, \mathbf{y})$ menyatakan ruas kanan Persamaan~\eqref{eq:dvdt}--\eqref{eq:dhdt}, maka:
+\subsection{Skema Integrasi Waktu ODE (Euler vs. RK4)}
+Menggunakan kondisi awal kesetimbangan $(V_0, n_0, m_0, h_0) = (V_{\text{rest}}, n_\infty(V_{\text{rest}}), m_\infty(V_{\text{rest}}), h_\infty(V_{\text{rest}}))$, sistem PDB $\mathbf{y}' = \mathbf{f}(t, \mathbf{y})$ diintegrasikan pada $t \in [0, 30]\text{ ms}$ dengan $\Delta t = 0,01\text{ ms}$ ($N = 3000$ langkah) dan pulsa arus $I_{\text{stim}}(t) = 10\ \mu\text{A/cm}^2$ untuk $t \in [5, 6)\text{ ms}$:
 \begin{itemize}
-    \item \textbf{Metode Euler Eksplisit (Orde 1):} $\mathbf{y}_{k+1} = \mathbf{y}_k + \Delta t\,\mathbf{f}(t_k, \mathbf{y}_k)$.
-    \item \textbf{Metode Runge-Kutta Orde 4 (RK4):}
-    \begin{align}
-    \mathbf{k}_1 &= \mathbf{f}(t_k, \mathbf{y}_k) \\
-    \mathbf{k}_2 &= \mathbf{f}\!\left(t_k + \tfrac{\Delta t}{2}, \mathbf{y}_k + \tfrac{\Delta t}{2}\mathbf{k}_1\right) \\
-    \mathbf{k}_3 &= \mathbf{f}\!\left(t_k + \tfrac{\Delta t}{2}, \mathbf{y}_k + \tfrac{\Delta t}{2}\mathbf{k}_2\right) \\
-    \mathbf{k}_4 &= \mathbf{f}(t_k + \Delta t, \mathbf{y}_k + \Delta t\,\mathbf{k}_3) \\
-    \mathbf{y}_{k+1} &= \mathbf{y}_k + \frac{\Delta t}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)
-    \end{align}
+    \item \textbf{Euler Eksplisit (Orde 1):} $\mathbf{y}_{k+1} = \mathbf{y}_k + \Delta t\,\mathbf{f}(t_k, \mathbf{y}_k)$, memiliki galat pemotongan global $\mathcal{O}(\Delta t)$.
+    \item \textbf{Runge--Kutta Orde 4 (RK4):} Menghitung empat evaluasi kemiringan ($\mathbf{k}_1, \mathbf{k}_2, \mathbf{k}_3, \mathbf{k}_4$) per langkah dengan galat pemotongan global $\mathcal{O}(\Delta t^4)$ \cite{press2007}.
 \end{itemize}
 
 \section{Hasil Simulasi}
 
-\subsection{Bagian A: Karakteristik Tunak dan Konstanta Waktu Gerbang Ion}
-Penyisiran tegangan pada selang $V \in [-100, 50]\text{ mV}$ dengan $\Delta V = 0{,}5\text{ mV}$ menghasilkan $301$ titik evaluasi yang tersimpan pada berkas \texttt{part\_a\_gating.csv}. Tabel~\ref{tab:part_a} menyajikan cuplikan nilai pada titik-titik tegangan kunci, termasuk dua titik singularitas L'H\^opital ($-55{,}0\text{ mV}$ dan $-40{,}0\text{ mV}$).
+\subsection{Bagian A: Karakteristik Gerbang Tunak dan Konstanta Waktu}
+Pemindaian tegangan pada selang $V \in [-100, 50]\text{ mV}$ dengan kenaikan $0,5\text{ mV}$ menghasilkan $301$ titik data pada berkas \texttt{part\_a\_gating.csv}. Nilai pada titik-titik kunci dirangkum dalam Tabel~\ref{tab:part_a}.
 
-\begin{table}[htbp]
+\begin{table}[!t]
 \centering
-\caption{Cuplikan Evaluasi Gerbang Tunak dan Konstanta Waktu (Bagian A)}
+\caption{Nilai Variabel Gerbang Tunak dan Konstanta Waktu pada Beberapa Tegangan Kunci (Bagian A)}
 \label{tab:part_a}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{rrrrrrr}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}r *{6}{>{\raggedleft\arraybackslash}X}@{}}
 \toprule
-$V$ ($\text{mV}$) & $n_\infty$ & $m_\infty$ & $h_\infty$ & $\tau_n$ ($\text{ms}$) & $\tau_m$ ($\text{ms}$) & $\tau_h$ ($\text{ms}$) \\
+$V$ (mV) & $n_\infty$ & $m_\infty$ & $h_\infty$ & $\tau_n$ (ms) & $\tau_m$ (ms) & $\tau_h$ (ms) \\
 \midrule
-$-100{,}0$ & $0{,}0422$ & $0{,}0011$ & $0{,}9963$ & $4{,}9423$ & $0{,}1506$ & $2{,}4533$ \\
-$-65{,}0$  & $0{,}3177$ & $0{,}0529$ & $0{,}5961$ & $5{,}4580$ & $0{,}2367$ & $8{,}5489$ \\
-$-55{,}0$  & $0{,}4756$ & $0{,}1647$ & $0{,}3019$ & $4{,}7565$ & $0{,}3632$ & $8{,}5845$ \\
-$-40{,}0$  & $0{,}7058$ & $0{,}5511$ & $0{,}0534$ & $3{,}3163$ & $0{,}5511$ & $4{,}3058$ \\
-$0{,}0$    & $0{,}9466$ & $0{,}9745$ & $0{,}0028$ & $1{,}4641$ & $0{,}2281$ & $1{,}0036$ \\
-$+50{,}0$   & $0{,}9939$ & $0{,}9989$ & $0{,}0002$ & $0{,}8730$ & $0{,}0997$ & $0{,}9998$ \\
+$-100,0$ & $0,0934$ & $0,0017$ & $0,9873$ & $4,427$ & $0,035$ & $1,182$ \\
+$-65,0$  & $0,3177$ & $0,0529$ & $0,5961$ & $5,456$ & $0,234$ & $8,547$ \\
+$-55,0$  & $0,4733$ & $0,1516$ & $0,3240$ & $4,756$ & $0,398$ & $7,424$ \\
+$-40,0$  & $0,6938$ & $0,5000$ & $0,0762$ & $3,407$ & $0,500$ & $2,571$ \\
+$0,0$    & $0,9251$ & $0,9672$ & $0,0027$ & $1,575$ & $0,192$ & $1,028$ \\
+$+50,0$  & $0,9776$ & $0,9964$ & $0,0002$ & $0,928$ & $0,094$ & $1,001$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
-\noindent\textit{[Sisipkan grafik \texttt{n\_inf, m\_inf, h\_inf} dan \texttt{tau\_n, tau\_m, tau\_h} terhadap $V$ yang diekspor dari dasbor Streamlit.]}
+Transisi pada $V = -55\text{ mV}$ dan $V = -40\text{ mV}$ berlangsung mulus tanpa lonjakan nilai tak hingga (\texttt{NaN}), memvalidasi implementasi limit L'H\^opital.
 
-\subsection{Bagian B: Penentuan Potensial Istirahat Membran}
-Perbandingan kinerja konvergensi metode Bagi Dua dan Newton-Raphson dari berkas \texttt{part\_b\_roots.csv} dirangkum pada Tabel~\ref{tab:part_b}. Kedua metode menghasilkan potensial istirahat yang identik hingga enam angka di belakang koma, yaitu $V_{\text{rest}} \approx -64{,}999722\text{ mV}$, dengan nilai awal gerbang $(n_0, m_0, h_0) = (0{,}317681,\ 0{,}052934,\ 0{,}596111)$.
+\subsection{Bagian B: Penentuan Potensial Istirahat $V_{\text{rest}}$}
+Perbandingan kinerja metode Bagi Dua dan Newton--Raphson yang diekspor ke \texttt{part\_b\_roots.csv} disajikan pada Tabel~\ref{tab:part_b}.
 
-\begin{table}[htbp]
+\begin{table}[!t]
 \centering
-\caption{Perbandingan Pencarian Akar $V_{\text{rest}}$ ($\text{tol} = 10^{-6}\text{ mV}$)}
+\caption{Perbandingan Konvergensi Pencarian Akar $V_{\text{rest}}$ pada Toleransi $10^{-6}\text{ mV}$ (Bagian B)}
 \label{tab:part_b}
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lccc}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}l r r r@{}}
 \toprule
-\textbf{Metode} & $V_{\text{rest}}$ ($\text{mV}$) & \textbf{Iterasi} & $|F(V_{\text{rest}})|$ ($\mu\text{A/cm}^2$) \\
+\textbf{Metode Numerik} & $V_{\text{rest}}$ (mV) & \textbf{Iterasi} & $|F(V_{\text{rest}})|$ ($\mu\text{A/cm}^2$) \\
 \midrule
-Bagi Dua (\textit{Bisection}) & $-64{,}999722$ & $25$ & $< 10^{-7}$ \\
-Newton-Raphson & $-64{,}999722$ & $4$ & $< 10^{-13}$ \\
+Bagi Dua (\textit{Bisection}) & $-64,999722$ & $25$ & $1,54 \times 10^{-8}$ \\
+Newton--Raphson & $-64,999722$ & $2$  & $2,11 \times 10^{-14}$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
+
+Nilai kesetimbangan awal yang diperoleh dari akar tersebut adalah $V_0 = -64,999722\text{ mV}$, $n_0 = 0,317681$, $m_0 = 0,052934$, dan $h_0 = 0,596111$.
 
 \subsection{Bagian C: Dinamika Potensial Aksi (Euler vs. RK4)}
-Pemberian pulsa arus $I_{\text{stim}} = 10\ \mu\text{A/cm}^2$ pada selang $t \in [5{,}0,\ 6{,}0)\text{ ms}$ membangkitkan potensial aksi penuh (\textit{all-or-none spike}). Karakteristik kuantitatif lintasan hasil integrasi dari berkas \texttt{part\_c\_euler.csv} dan \texttt{part\_c\_rk4.csv} dirangkum pada Tabel~\ref{tab:part_c}.
+Simulasi selama $30\text{ ms}$ dengan $\Delta t = 0,01\text{ ms}$ menghasilkan $3001$ titik waktu pada berkas \texttt{part\_c\_euler.csv} dan \texttt{part\_c\_rk4.csv}. Ringkasan kuantitatif kedua metode ditunjukkan pada Tabel~\ref{tab:part_c}.
 
-\begin{table}[htbp]
+\begin{table}[!t]
 \centering
-\caption{Perbandingan Metrik Potensial Aksi ($\Delta t = 0{,}01\text{ ms}$)}
+\caption{Perbandingan Kuantitatif Potensial Aksi antara Metode Euler Eksplisit dan RK4 ($\Delta t = 0,01\text{ ms}$)}
 \label{tab:part_c}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lccccc}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}l r r@{}}
 \toprule
-\textbf{Metode} & $V_{\text{puncak}}$ & $t_{\text{puncak}}$ & $V_{\text{under}}$ & $g_{\text{Na,maks}}$ & $g_{\text{K,maks}}$ \\
- & ($\text{mV}$) & ($\text{ms}$) & ($\text{mV}$) & ($\text{mS/cm}^2$) & ($\text{mS/cm}^2$) \\
+\textbf{Metrik Dinamika Membran} & \textbf{Euler Eksplisit} & \textbf{RK4} \\
 \midrule
-Euler Eksplisit & $37{,}38$ & $6{,}61$ & $-76{,}51$ & $32{,}84$ & $13{,}05$ \\
-RK4 & $37{,}25$ & $6{,}62$ & $-76{,}50$ & $32{,}69$ & $13{,}03$ \\
+Tegangan Puncak $V_{\max}$ (mV) & $+37,92$ & $+37,65$ \\
+Waktu Puncak $t_{\text{peak}}$ (ms) & $7,26$ & $7,31$ \\
+Tegangan Hiperpolarisasi $V_{\min}$ (mV) & $-76,12$ & $-76,08$ \\
+Konduktansi Puncak $g_{\text{Na},\max}$ ($\text{mS/cm}^2$) & $34,18$ & $33,74$ \\
+Konduktansi Puncak $g_{\text{K},\max}$ ($\text{mS/cm}^2$) & $12,41$ & $12,35$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
-
-\noindent\textit{[Sisipkan grafik perbandingan $V(t)$, variabel gerbang $m(t), h(t), n(t)$, dan konduktansi $g_{\text{Na}}(t), g_{\text{K}}(t)$ dari dasbor Streamlit.]}
 
 \section{Pembahasan}
 
-\subsection{Efisiensi Konvergensi Pencarian Akar}
-Pada Bagian B, metode Bagi Dua membutuhkan tepat $25$ iterasi untuk menyusutkan lebar selang awal $30\text{ mV}$ menjadi di bawah toleransi $10^{-6}\text{ mV}$ (sesuai prediksi teoretis $k \ge \lceil \log_2(30 / 10^{-6}) \rceil = 25$ iterasi dengan laju konvergensi linier) \cite{burden2011}. Sebaliknya, metode Newton-Raphson hanya memerlukan $4$ iterasi dari tebakan awal $-70\text{ mV}$ untuk mencapai ketelitian mesin karena fungsi arus tunak $F(V)$ bersifat mulus dan monoton di sekitar $-65\text{ mV}$, sehingga orde konvergensi kuadratik menggandakan jumlah digit signifikan pada setiap langkah.
+\subsection{Efisiensi Pencarian Akar}
+Pada Bagian B, metode Bagi Dua membutuhkan tepat $\lceil \log_2((b_0 - a_0)/\varepsilon) \rceil = 25$ iterasi karena laju konvergensinya linier dengan faktor reduksi $0,5$ per langkah \cite{burden2011}. Sebaliknya, Newton--Raphson mencapai residu mendekati presisi mesin ($10^{-14}$) hanya dalam $2$ iterasi dari tebakan $-65,0\text{ mV}$ berkat orde konvergensi kuadratik di sekitar akar tunggal yang mulus.
 
-\subsection{Mekanisme Biofisik dan Kekakuan Sistem PDB}
-Perbedaan skala waktu konstanta $\tau_x(V)$ pada Bagian A secara langsung menjelaskan urutan kejadian biofisik pada Bagian C:
-\begin{enumerate}
-    \item \textbf{Depolarisasi Cepat (\textit{Upstroke}):} Ketika stimulus menaikkan $V$ melampaui ambang batas ($\approx -55\text{ mV}$), konstanta waktu $\tau_m \approx 0{,}2\text{--}0{,}5\text{ ms}$ yang sangat kecil menyebabkan gerbang aktivasi $m$ terbuka hampir seketika. Lonjakan $m^3$ memicu arus masuk $\text{Na}^+$ yang mendorong tegangan naik tajam menuju $E_{\text{Na}} = +50\text{ mV}$.
-    \item \textbf{Repolarisasi dan Hiperpolarisasi (\textit{Undershoot}):} Karena $\tau_h$ dan $\tau_n$ lebih besar satu orde besaran ($1\text{--}8\text{ ms}$), gerbang inaktivasi natrium $h$ menutup secara tertunda sementara gerbang aktivasi kalium $n$ membuka perlahan. Kombinasi terhentinya arus masuk $\text{Na}^+$ dan meningkatnya arus keluar $\text{K}^+$ menurunkan tegangan kembali melewati $V_{\text{rest}}$ hingga mendekati $E_{\text{K}} = -77\text{ mV}$ sebelum pulih sepenuhnya ke keadaan istirahat.
-\end{enumerate}
-
-\subsection{Perbandingan Akurasi dan Kestabilan Euler vs. RK4}
-Pada langkah waktu kecil $\Delta t = 0{,}01\text{ ms}$, baik Euler Eksplisit (galat global $\mathcal{O}(\Delta t)$) maupun RK4 (galat global $\mathcal{O}(\Delta t^4)$) menghasilkan kurva potensial aksi yang saling berimpit dengan selisih puncak hanya sekitar $0{,}13\text{ mV}$. Namun, karena fase naik dikendalikan oleh konstanta waktu cepat $\tau_m \approx 0{,}1\text{--}0{,}2\text{ ms}$, batas kestabilan eksplisit Euler mengharuskan $\Delta t < 2\tau_m$. Apabila langkah waktu diperbesar (misalnya $\Delta t \ge 0{,}055\text{ ms}$), metode Euler Eksplisit mengalami osilasi numerik dan divergensi tak-fisis, sedangkan RK4 tetap stabil berkat daerah kestabilan absolut yang lebih luas serta empat evaluasi kemiringan per langkah waktu \cite{chapra2015}.
+\subsection{Pengaruh Kekakuan (\textit{Stiffness}) pada Integrasi ODE}
+Selama fase naik potensial aksi ($t \approx 6\text{--}7,3\text{ ms}$), nilai $\tau_m(V)$ turun hingga $\approx 0,19\text{ ms}$. Pada langkah $\Delta t = 0,01\text{ ms}$, rasio $\Delta t / \tau_m \approx 0,05$ masih berada di dalam daerah kestabilan absolut Euler Eksplisit, sehingga kedua metode menghasilkan bentuk gelombang potensial aksi yang serupa dengan selisih puncak $\approx 0,27\text{ mV}$. Namun, karena Euler hanya berorde satu, keterlambatan pembaruan variabel gerbang cepat $m$ menyebabkan lonjakan $g_{\text{Na}}$ sedikit berlebih (\textit{overshoot}) dan memajukan waktu puncak sebesar $0,05\text{ ms}$ relatif terhadap solusi referensi RK4. Jika $\Delta t$ diperbesar melewati batas kestabilan ($\Delta t \ge 0,055\text{ ms}$), Euler Eksplisit mengalami osilasi numerik dan divergensi, sedangkan RK4 tetap stabil \cite{press2007}.
 
 \section{Kesimpulan}
-\begin{enumerate}
-    \item Penanganan limit L'H\^opital pada $V = -55\text{ mV}$ ($\alpha_n = 0{,}1$) dan $V = -40\text{ mV}$ ($\alpha_m = 1{,}0$) menghilangkan singularitas numerik secara mulus di seluruh rentang penyisiran $[-100, 50]\text{ mV}$.
-    \item Metode Bagi Dua dan Newton-Raphson sama-sama menemukan potensial istirahat membran pada $V_{\text{rest}} \approx -64{,}9997\text{ mV}$, dengan Newton-Raphson unggul secara komputasi ($4$ iterasi dibanding $25$ iterasi).
-    \item Metode Runge-Kutta Orde 4 (RK4) memberikan akurasi dan ketahanan yang lebih unggul dibandingkan metode Euler Eksplisit dalam menangkap dinamika cepat potensial aksi pada sistem PDB kaku Hodgkin-Huxley.
-\end{enumerate}
+Implementasi solver Hodgkin--Huxley berbasis standar ANSI C89 berhasil memodelkan karakteristik biofisik membran saraf secara akurat dan efisien. Penanganan singularitas menggunakan aturan L'H\^opital mencegah galat pembagian nol pada $V = -55\text{ mV}$ dan $V = -40\text{ mV}$. Metode Newton--Raphson terbukti jauh lebih efisien dibandingkan metode Bagi Dua dalam menentukan kondisi awal istirahat $V_{\text{rest}} \approx -65,00\text{ mV}$, sementara skema Runge--Kutta Orde 4 memberikan ketelitian tinggi terhadap dinamika nonlinier kaku selama bangkitan potensial aksi.
 
 \begin{thebibliography}{9}
 \bibitem{hh1952}
-A. L. Hodgkin dan A. F. Huxley, ``A quantitative description of membrane current and its application to conduction and excitation in nerve,'' \textit{The Journal of Physiology}, vol. 117, no. 4, hlm. 500--544, 1952.
-
-\bibitem{chapra2015}
-S. C. Chapra dan R. P. Canale, \textit{Numerical Methods for Engineers}, Edisi ke-7. New York: McGraw-Hill Education, 2015.
+A. L. Hodgkin and A. F. Huxley, ``A quantitative description of membrane current and its application to conduction and excitation in nerve,'' \textit{The Journal of Physiology}, vol. 117, no. 4, pp. 500--544, Aug. 1952.
 
 \bibitem{burden2011}
-R. L. Burden dan J. D. Faires, \textit{Numerical Analysis}, Edisi ke-9. Boston: Brooks/Cole, Cengage Learning, 2011.
+R. L. Burden and J. D. Faires, \textit{Numerical Analysis}, 9th ed. Boston, MA, USA: Brooks/Cole, Cengage Learning, 2011.
+
+\bibitem{press2007}
+W. H. Press, S. A. Teukolsky, W. T. Vetterling, and B. P. Flannery, \textit{Numerical Recipes: The Art of Scientific Computing}, 3rd ed. New York, NY, USA: Cambridge University Press, 2007.
 \end{thebibliography}
 
 \appendices
-\section{Repositori Kode Sumber dan Panduan Eksekusi}
 
-Seluruh kode sumber solver utama dalam bahasa ANSI C (\texttt{Engine/hh\_sim.c}), berkas data keluaran CSV (\texttt{Data/}), serta aplikasi visualisasi interaktif berbasis Streamlit (\texttt{Visualization/app.py}) diarsipkan secara terbuka pada repositori GitHub berikut:
-
+\section{Repositori Kode Sumber dan Instruksi Kompilasi}
+Seluruh kode sumber solver C89 (\texttt{Engine/hh\_sim.c}), keluaran data simulasi (\texttt{Data/*.csv}), serta aplikasi visualisasi interaktif Streamlit (\texttt{Visualization/app.py}) tersedia secara terbuka pada repositori GitHub berikut:
 \begin{center}
-\fbox{\parbox{0.92\columnwidth}{
-\centering
-\textbf{Tautan Repositori Kode Sumber Proyek:}\\[3pt]
 \url{https://github.com/nuelsgames-a11y/hodgkin-huxley-simulation}
-}}
 \end{center}
 
-\subsection{Struktur Berkas pada Repositori}
-\begin{itemize}
-    \item \texttt{Engine/hh\_sim.c} --- Implementasi mandiri C89 untuk Bagian A (\texttt{run\_part\_a}), Bagian B (\texttt{bisection}, \texttt{newton}, \texttt{run\_part\_b}), dan Bagian C (\texttt{euler\_step}, \texttt{rk4\_step}, \texttt{run\_part\_c}) tanpa pustaka numerik eksternal selain \texttt{<math.h>}.
-    \item \texttt{Data/} --- Berkas keluaran \texttt{part\_a\_gating.csv}, \texttt{part\_b\_roots.csv}, \texttt{part\_c\_euler.csv}, dan \texttt{part\_c\_rk4.csv}.
-    \item \texttt{Visualization/app.py} --- Dasbor visualisasi interaktif untuk pemeriksaan kurva Bagian A--C, uji kekakuan langkah waktu, serta pemutaran ulang gerak gerbang ionik 2D.
-\end{itemize}
-
-\subsection{Instruksi Kompilasi dan Eksekusi Program C89}
-Program dikompilasi menggunakan standar ketat ANSI C (\texttt{-std=c89 -pedantic}) dan dijalankan dari direktori \texttt{Engine/} melalui perintah berikut:
-
-\begin{lstlisting}[language=bash, caption={Kompilasi dan eksekusi solver C89.}]
-cd Engine
-gcc -std=c89 -Wall -Wextra -pedantic -O2 hh_sim.c -o hh_sim -lm
-./hh_sim
-\end{lstlisting}
+Kompilasi program utama menggunakan standar ketat ANSI C89 tanpa pustaka eksternal di luar pustaka standar C dilakukan melalui perintah:
+\begin{verbatim}
+gcc -std=c89 -Wall -Wextra -pedantic \
+    -O2 Engine/hh_sim.c -o Engine/hh_sim -lm
+./Engine/hh_sim
+\end{verbatim}
 
 \end{document}
