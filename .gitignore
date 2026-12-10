@@ -1,0 +1,10 @@
+# Compiled C binaries
+Engine/hh_sim
+*.o
+*.out
+
+# Python / Streamlit caches & virtual environments
+__pycache__/
+*.pyc
+.venv/
+Visualization/sim_out/
